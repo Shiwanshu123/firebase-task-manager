@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Manager - Firebase Full Stack</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .auth-section, .app-section {
+            display: none;
+        }
+
+        .auth-section.active, .app-section.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s;
+            margin-right: 10px;
+        }
+
+        button:hover {
+            background: #5568d3;
+        }
+
+        button.secondary {
+            background: #95a5f7;
+        }
+
+        button.secondary:hover {
+            background: #7e90f5;
+        }
+
+        button.danger {
+            background: #ef4444;
+        }
+
+        button.danger:hover {
+            background: #dc2626;
+        }
+
+        .task-input-section {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .task-input-section input {
+            flex: 1;
+        }
+
+        .task-list {
+            list-style: none;
+        }
+
+        .task-item {
+            background: #f8f9fa;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: transform 0.2s;
+        }
+
+        .task-item:hover {
+            transform: translateX(5px);
+        }
+
+        .task-item.completed .task-text {
+            text-decoration: line-through;
+            color: #999;
+        }
+
+        .task-text {
+            flex: 1;
+            color: #333;
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .task-actions button {
+            padding: 8px 16px;
+            font-size: 14px;
+            margin: 0;
+        }
+
+        .user-info {
+            background: #f0f4ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        .success {
+            background: #efe;
+            color: #3c3;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .success.show {
+            display: block;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        .auth-toggle {
+            text-align: center;
+            margin-top: 20px;
+            color: #666;
+        }
+
+        .auth-toggle a {
+            color: #667eea;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .auth-toggle a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Authentication Section -->
+        <div class="auth-section active" id="authSection">
+            <div class="card">
+                <h1>🚀 Task Manager</h1>
+                <p class="subtitle">Your cloud-powered productivity app</p>
+                
+                <div class="error" id="authError"></div>
+                
+                <div id="loginForm">
+                    <div class="form-group">
+                        <label for="loginEmail">Email</label>
+                        <input type="email" id="loginEmail" placeholder="Enter your email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="loginPassword">Password</label>
+                        <input type="password" id="loginPassword" placeholder="Enter your password" required>
+                    </div>
+                    <button onclick="handleLogin()">Login</button>
+                    <div class="auth-toggle">
+                        Don't have an account? <a onclick="toggleAuthMode()">Sign up</a>
+                    </div>
+                </div>
+
+                <div id="signupForm" style="display: none;">
+                    <div class="form-group">
+                        <label for="signupEmail">Email</label>
+                        <input type="email" id="signupEmail" placeholder="Enter your email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="signupPassword">Password</label>
+                        <input type="password" id="signupPassword" placeholder="Choose a password (min 6 characters)" required>
+                    </div>
+                    <button onclick="handleSignup()">Sign Up</button>
+                    <div class="auth-toggle">
+                        Already have an account? <a onclick="toggleAuthMode()">Login</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- App Section -->
+        <div class="app-section" id="appSection">
+            <div class="card">
+                <h1>📝 My Tasks</h1>
+                
+                <div class="user-info">
+                    <span>Logged in as: <strong id="userEmail"></strong></span>
+                    <button class="secondary" onclick="handleLogout()">Logout</button>
+                </div>
+
+                <div class="success" id="successMessage"></div>
+
+                <div class="task-input-section">
+                    <input type="text" id="taskInput" placeholder="What needs to be done?" onkeypress="handleKeyPress(event)">
+                    <button onclick="addTask()">Add Task</button>
+                </div>
+
+                <div id="loading" class="loading" style="display: none;">Loading tasks...</div>
+                <div id="emptyState" class="empty-state" style="display: none;">
+                    No tasks yet. Add one to get started! 🎯
+                </div>
+                
+                <ul class="task-list" id="taskList"></ul>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        // Firebase Configuration
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+        import { getFirestore, collection, addDoc, query, where, onSnapshot, deleteDoc, doc, updateDoc, orderBy, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+
+        // Your Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyBgjqNlzitN5gGhX3ZTuY_ezmgZPSLpTmY",
+            authDomain: "task-manager-app-5d4a4.firebaseapp.com",
+            projectId: "task-manager-app-5d4a4",
+            storageBucket: "task-manager-app-5d4a4.firebasestorage.app",
+            messagingSenderId: "684204316541",
+            appId: "1:684204316541:web:41e9c4c4f5595eb6861e14"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Global variables
+        let currentUser = null;
+        let unsubscribeTasks = null;
+
+        // Make functions globally available
+        window.handleLogin = handleLogin;
+        window.handleSignup = handleSignup;
+        window.handleLogout = handleLogout;
+        window.toggleAuthMode = toggleAuthMode;
+        window.addTask = addTask;
+        window.toggleTask = toggleTask;
+        window.deleteTask = deleteTask;
+        window.handleKeyPress = handleKeyPress;
+
+        // Auth state observer
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUser = user;
+                showApp();
+                loadTasks();
+            } else {
+                currentUser = null;
+                showAuth();
+            }
+        });
+
+        function showAuth() {
+            document.getElementById('authSection').classList.add('active');
+            document.getElementById('appSection').classList.remove('active');
+        }
+
+        function showApp() {
+            document.getElementById('authSection').classList.remove('active');
+            document.getElementById('appSection').classList.add('active');
+            document.getElementById('userEmail').textContent = currentUser.email;
+        }
+
+        function showError(message) {
+            const errorEl = document.getElementById('authError');
+            errorEl.textContent = message;
+            errorEl.classList.add('show');
+            setTimeout(() => errorEl.classList.remove('show'), 5000);
+        }
+
+        function showSuccess(message) {
+            const successEl = document.getElementById('successMessage');
+            successEl.textContent = message;
+            successEl.classList.add('show');
+            setTimeout(() => successEl.classList.remove('show'), 3000);
+        }
+
+        function toggleAuthMode() {
+            const loginForm = document.getElementById('loginForm');
+            const signupForm = document.getElementById('signupForm');
+            
+            if (loginForm.style.display === 'none') {
+                loginForm.style.display = 'block';
+                signupForm.style.display = 'none';
+            } else {
+                loginForm.style.display = 'none';
+                signupForm.style.display = 'block';
+            }
+        }
+
+        async function handleSignup() {
+            const email = document.getElementById('signupEmail').value;
+            const password = document.getElementById('signupPassword').value;
+
+            if (!email || !password) {
+                showError('Please fill in all fields');
+                return;
+            }
+
+            if (password.length < 6) {
+                showError('Password must be at least 6 characters');
+                return;
+            }
+
+            try {
+                await createUserWithEmailAndPassword(auth, email, password);
+                showSuccess('Account created successfully!');
+            } catch (error) {
+                showError(error.message);
+            }
+        }
+
+        async function handleLogin() {
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+
+            if (!email || !password) {
+                showError('Please fill in all fields');
+                return;
+            }
+
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+            } catch (error) {
+                showError('Invalid email or password');
+            }
+        }
+
+        async function handleLogout() {
+            try {
+                if (unsubscribeTasks) {
+                    unsubscribeTasks();
+                }
+                await signOut(auth);
+            } catch (error) {
+                showError('Error signing out');
+            }
+        }
+
+        function loadTasks() {
+            document.getElementById('loading').style.display = 'block';
+            
+            const q = query(
+                collection(db, 'tasks'),
+                where('userId', '==', currentUser.uid),
+                orderBy('createdAt', 'desc')
+            );
+
+            unsubscribeTasks = onSnapshot(q, (snapshot) => {
+                document.getElementById('loading').style.display = 'none';
+                const taskList = document.getElementById('taskList');
+                taskList.innerHTML = '';
+
+                if (snapshot.empty) {
+                    document.getElementById('emptyState').style.display = 'block';
+                    return;
+                }
+
+                document.getElementById('emptyState').style.display = 'none';
+
+                snapshot.forEach((doc) => {
+                    const task = doc.data();
+                    const li = document.createElement('li');
+                    li.className = `task-item ${task.completed ? 'completed' : ''}`;
+                    li.innerHTML = `
+                        <span class="task-text">${escapeHtml(task.title)}</span>
+                        <div class="task-actions">
+                            <button class="secondary" onclick="toggleTask('${doc.id}', ${task.completed})">
+                                ${task.completed ? 'Undo' : 'Complete'}
+                            </button>
+                            <button class="danger" onclick="deleteTask('${doc.id}')">Delete</button>
+                        </div>
+                    `;
+                    taskList.appendChild(li);
+                });
+            });
+        }
+
+        async function addTask() {
+            const input = document.getElementById('taskInput');
+            const title = input.value.trim();
+
+            if (!title) {
+                showError('Please enter a task');
+                return;
+            }
+
+            try {
+                await addDoc(collection(db, 'tasks'), {
+                    title: title,
+                    completed: false,
+                    userId: currentUser.uid,
+                    createdAt: serverTimestamp()
+                });
+                input.value = '';
+                showSuccess('Task added!');
+            } catch (error) {
+                showError('Error adding task');
+            }
+        }
+
+        async function toggleTask(taskId, currentStatus) {
+            try {
+                await updateDoc(doc(db, 'tasks', taskId), {
+                    completed: !currentStatus
+                });
+            } catch (error) {
+                showError('Error updating task');
+            }
+        }
+
+        async function deleteTask(taskId) {
+            try {
+                await deleteDoc(doc(db, 'tasks', taskId));
+                showSuccess('Task deleted!');
+            } catch (error) {
+                showError('Error deleting task');
+            }
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                addTask();
+            }
+        }
+
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+    </script>
+</body>
+</html>
